@@ -1,0 +1,26 @@
+{
+  "name": "tradesim-ai",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "db:generate": "npm run db:generate --workspace backend",
+    "db:setup": "npm run db:migrate && npm run db:generate",
+    "dev:backend": "npm run dev --workspace backend",
+    "dev:frontend": "npm run dev --workspace frontend",
+    "test:backend": "npm test --workspace backend",
+    "test:ml": "cd ml-service && venv\\Scripts\\python.exe -m unittest discover -s . -p test*.py",
+    "lint:frontend": "npm run lint --workspace frontend",
+    "build": "npm run build --workspace backend && npm run build --workspace frontend"
+  },
+  "prisma": {
+    "schema": "backend/prisma/schema.prisma"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

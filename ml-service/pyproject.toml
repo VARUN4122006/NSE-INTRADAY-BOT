@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.backends._legacy:_Backend"
+
+[project]
+name = "zack-trading-bot"
+version = "3.1.0"
+description = "AI-powered NIFTY 50 options trading bot with Groww Trade API integration"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+authors = [
+    {name = "varun pansheriya"},
+]
+
+dependencies = [
+    # Core Trading & Data
+    "pandas>=2.2.3,<3",
+    "numpy>=1.26,<2",
+    "pandas-ta-classic",
+    "openpyxl>=3.1",
+    # AI & Sentiment
+    "google-generativeai>=0.7",
+    "newsapi-python>=0.2.7",
+    "textblob>=0.18",
+    "youtube-transcript-api>=0.6.2",
+    # Networking
+    "aiohttp>=3.11.18,<4",
+    "requests>=2.32",
+    "beautifulsoup4>=4.12",
+    "growwapi>=1.5,<2",
+    "pyotp>=2.12,<3",
+    # Global market data
+    "yfinance>=0.2.40",
+    # Configuration
+    "PyYAML>=6.0",
+    "python-dotenv>=1.0",
+    # Web dashboard
+    "fastapi",
+    "uvicorn",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "mypy>=1.10",
+    "ruff>=0.4",
+]
+ta = [
+    # TA-Lib requires system-level installation first
+    # See README.md for instructions
+    "TA-Lib",
+]
+
+[project.scripts]
+zack-bot = "trading_bot:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true

@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum TransactionType {
+  CREDIT
+  DEBIT
+}
+
+model User {
+  id         String   @id @default(cuid())
+  fullName   String
+  email      String   @unique
+  password   String
+  phone      String?
+  role       UserRole @default(USER)
+  isVerified Boolean  @default(false)
+
+  wallet Wallet?
+
+  orders    Order[]
+  positions Position[]
+  trades    Trade[]
+  signals   TradingSignal[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+enum SignalAction {
+  BUY
+  SELL
+  EXIT
+  HOLD
+}
+
+model TradingSignal {
+  id         String       @id @default(cuid())
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  strategy   String
+  symbol     String
+  action     SignalAction
+  reason     String
+  confidence Float        @default(0)
+  executed   Boolean      @default(false)
+  paperOrderId String?
+  createdAt  DateTime     @default(now())
+
+  @@index([userId, createdAt])
+  @@index([symbol, createdAt])
+}
+
+model Wallet {
+  id String @id @default(cuid())
+
+  balance         Float    @default(100000)
+  startingCapital Float    @default(100000)
+  blockedMargin   Float    @default(0)
+  realizedPnL     Float    @default(0)
+  unrealizedPnL   Float    @default(0)
+  dayRealizedPnL  Float    @default(0)
+  dayPnlDate      DateTime @default(now())
+  tradingHalted   Boolean  @default(false)
+  riskHalted      Boolean  @default(false)
+
+  userId String @unique
+  user   User   @relation(fields: [userId], references: [id])
+
+  transactions Transaction[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Transaction {
+  id String @id @default(cuid())
+
+  amount Float
+
+  type TransactionType
+
+  description String
+
+  walletId String
+
+  wallet Wallet @relation(fields: [walletId], references: [id])
+
+  createdAt DateTime @default(now())
+}
+
+enum OrderSide {
+  BUY
+  SELL
+}
+
+enum OrderStatus {
+  PENDING
+  EXECUTED
+  CANCELLED
+  REJECTED
+}
+
+enum OrderType {
+  MARKET
+  LIMIT
+}
+
+enum ProductType {
+  INTRADAY
+}
+
+enum PositionStatus {
+  OPEN
+  CLOSED
+}
+
+model Order {
+  id String @id @default(cuid())
+
+  symbol     String
+  side       OrderSide
+  orderType  OrderType   @default(MARKET)
+  product    ProductType @default(INTRADAY)
+  quantity   Int
+  price      Float
+  limitPrice Float?
+  stopLoss   Float?
+  target     Float?
+  slippage   Float       @default(0)
+  charges    Float       @default(0)
+
+  totalAmount Float
+
+  status OrderStatus @default(PENDING)
+
+  positionId      String?
+  position        Position? @relation("PositionOrders", fields: [positionId], references: [id], onDelete: SetNull)
+  initialPosition Position? @relation("PositionInitialOrder")
+  trades          Trade[]
+
+  userId String
+
+  user User @relation(fields: [userId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model Position {
+  id String @id @default(cuid())
+
+  symbol String
+
+  quantity         Int
+  reservedQuantity Int @default(0)
+
+  entryPrice Float
+
+  currentPrice Float
+  margin       Float  @default(0)
+  stopLoss     Float?
+  target       Float?
+
+  status PositionStatus @default(OPEN)
+
+  userId String
+
+  user User @relation(fields: [userId], references: [id])
+
+  orderId String? @unique
+
+  order  Order?  @relation("PositionInitialOrder", fields: [orderId], references: [id], onDelete: SetNull)
+  orders Order[] @relation("PositionOrders")
+  trades Trade[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model Trade {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  orderId    String?
+  order      Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  positionId String?
+  position   Position? @relation(fields: [positionId], references: [id], onDelete: SetNull)
+  side       OrderSide @default(SELL)
+  price      Float?
+  charges    Float     @default(0)
+
+  symbol String
+
+  quantity Int
+
+  entryPrice Float
+  exitPrice  Float
+
+  totalBuy  Float
+  totalSell Float
+
+  profitLoss Float
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+model MarketCandle {
+  id String @id @default(cuid())
+
+  symbol String
+
+  timestamp DateTime
+
+  open   Float
+  high   Float
+  low    Float
+  close  Float
+  volume Float
+
+  createdAt DateTime @default(now())
+
+  @@unique([symbol, timestamp])
+  @@index([symbol, timestamp])
+}
